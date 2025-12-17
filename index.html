@@ -1,0 +1,1699 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Aspire Path – Ultimate Edition</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: Inter;
+            background: #000;
+            color: #fff
+        }
+
+        @keyframes glow {
+
+            0%,
+            100% {
+                box-shadow: 0 0 15px #3b82f6
+            }
+
+            50% {
+                box-shadow: 0 0 25px #ef4444
+            }
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        .glow {
+            animation: glow 3s infinite
+        }
+
+        .fade {
+            animation: fadeUp .5s ease
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 0 30px rgba(59, 130, 246, .6);
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="fixed w-full top-0 bg-black/80 backdrop-blur z-50 border-b border-red-500">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 onclick="switchView('home')" class="text-xl font-bold text-blue-500 cursor-pointer glow">
+                Aspire Path - Ultimate Edition
+            </h1>
+            <div class="flex gap-4">
+                <button onclick="switchView('explore')">Explore</button>
+                <button onclick="switchView('compare')">Compare</button>
+                <button onclick="switchView('add')" class="bg-red-500 px-3 py-1 rounded">+ Add</button>
+            </div>
+        </div>
+    </header>
+
+    <main id="app" class="pt-28 max-w-7xl mx-auto px-4"></main>
+
+    <script>
+        /* ================= CONFIG ================= */
+        // Disable auto-generated placeholder careers — keep only real named careers
+        const GENERATED_CAREERS_COUNT = 0; // set to 0 to remove auto-generated "Career Option" entries
+
+        /* ================= STATE ================= */
+        let view = "home";
+        let selectedId = null;
+        let compare = JSON.parse(localStorage.getItem("compare")) || [];
+        let userCareers = JSON.parse(localStorage.getItem("userCareers")) || [];
+
+        /* ================= BASE CAREERS ================= */
+        const baseCareers = [
+
+        ];
+
+        /* ================= AUTO DATASET ================= */
+        function generateCareers() {
+            const streams = ["Technology", "Design", "Business", "Healthcare", "Engineering"];
+            const careers = [];
+            for (let i = 1; i <= GENERATED_CAREERS_COUNT; i++) {
+                careers.push({
+                    id: 1000 + i,
+                    name: `Career Option ${i}`,
+                    icon: "🚀",
+                    class: ["9–10", "11–12"][i % 2],
+                    stream: streams[i % streams.length],
+                    salary: `₹${3 + i % 20} – ${10 + i % 40} LPA`,
+                    desc: "Auto-generated career path.",
+                    roadmap: ["Foundation", "Skill Building", "Specialization", "Growth"]
+                });
+            }
+            return careers;
+        }
+
+        // No generated careers when count is 0
+        const generatedCareers = [];
+
+        /* ================= EXTRA DATASET (USER PROVIDED) ================= */
+        const extraCareers = [
+            {
+                id: 3,
+                name: "Software / Full‑Stack Developer",
+                icon: "💻",
+                class: "11–12",
+                stream: "Tech & Digital Services",
+                salary: "₹6–30 LPA",
+                desc: "Build full-stack web and backend systems.",
+                roadmap: [
+                    "Stage 1: Take 10+2 with PCM or any stream; start basic coding (C++, Python, HTML, CSS, JS) in school.",
+                    "Stage 2: Do B.Tech/BSc (CS/IT) or MCA route; learn DSA, databases, web frameworks (React, Node, Django, etc.).",
+                    "Stage 3: Build 8–10 projects, contribute on GitHub, do internships or freelancing; clear placement tests and coding rounds.",
+                    "Stage 4: Move from junior to senior dev by mastering system design, cloud, DevOps; grow into lead/architect or start your own product."
+                ]
+            },
+            {
+                id: 4,
+                name: "Data Scientist / Analyst",
+                icon: "📊",
+                class: "11–12",
+                stream: "Tech & Digital Services",
+                salary: "₹5–25 LPA",
+                desc: "Extract insights from data and build models.",
+                roadmap: [
+                    "Stage 1: Choose 10+2 with maths; build strong basics in statistics and Excel.",
+                    "Stage 2: Pursue B.Tech/BSc in CS, Maths, Stats, or Economics; learn Python, SQL, ML libraries, and data visualisation tools.",
+                    "Stage 3: Create data projects and case studies; seek internships in analytics, fintech, marketing or edtech.",
+                    "Stage 4: Specialise in ML, NLP, finance, or marketing analytics; move towards senior DS, lead analyst, or product analytics roles."
+                ]
+            },
+            {
+                id: 5,
+                name: "Cybersecurity Analyst",
+                icon: "🛡️",
+                class: "11–12",
+                stream: "Tech & Digital Services",
+                salary: "₹4–20 LPA",
+                desc: "Protect systems, detect and respond to threats.",
+                roadmap: [
+                    "Stage 1: Do 10+2 with maths/CS; build strong networking and OS basics.",
+                    "Stage 2: Take B.Tech CS/IT or BSc Cyber Security; add certifications like CEH, CompTIA Security+ over time.",
+                    "Stage 3: Join SOC/IT security internships; practice labs, CTFs, bug bounty platforms to build a portfolio.",
+                    "Stage 4: Grow into penetration tester, security consultant, or security architect with 5–8 years’ experience."
+                ]
+            },
+            {
+                id: 6,
+                name: "UI/UX Designer",
+                icon: "🎨",
+                class: "11–12",
+                stream: "Tech & Digital Services",
+                salary: "₹3–20 LPA",
+                desc: "Design user experiences and interfaces.",
+                roadmap: [
+                    "Stage 1: Any stream in 10+2; start sketching, learning design principles, and basic Figma/Canva.",
+                    "Stage 2: Do design degree (B.Des) or targeted UI/UX courses; study user research, wireframing, prototyping.",
+                    "Stage 3: Build 6–10 case‑study projects; apply for internships in startups, product companies, or agencies.",
+                    "Stage 4: Become senior product designer or design lead; later move into design management or freelancing."
+                ]
+            },
+            {
+                id: 7,
+                name: "IT Support / Network Engineer",
+                icon: "🖧",
+                class: "11–12",
+                stream: "Tech & Digital Services",
+                salary: "₹3–12 LPA",
+                desc: "Maintain networks and provide technical support.",
+                roadmap: [
+                    "Stage 1: 10+2 with PCM or any stream plus basic computer hardware/network interest.",
+                    "Stage 2: Diploma/BSc/B.Tech in CS/IT or networking; earn certifications like CCNA.",
+                    "Stage 3: Start as IT support, helpdesk, or junior network admin in companies or MSPs.",
+                    "Stage 4: Progress to network engineer, cloud/network architect, or IT manager roles."
+                ]
+            },
+            {
+                id: 8,
+                name: "Chartered Accountant (CA)",
+                icon: "📑",
+                class: "11–12",
+                stream: "Business & Finance",
+                salary: "₹6–40 LPA",
+                desc: "Financial accounting, audits, and taxation expert.",
+                roadmap: [
+                    "Stage 1: Choose Commerce (recommended) in 10+2; strengthen accounts, maths, and business studies.",
+                    "Stage 2: Register with ICAI for CA Foundation → Intermediate → Final; complete articleship training.",
+                    "Stage 3: After qualifying, start as associate in CA firms, corporates, or consulting companies.",
+                    "Stage 4: Move to senior roles (CFO, finance controller) or open an independent practice."
+                ]
+            },
+            {
+                id: 9,
+                name: "Investment Banker / Finance Analyst",
+                icon: "💹",
+                class: "11–12",
+                stream: "Business & Finance",
+                salary: "₹6–50 LPA",
+                desc: "Work on corporate finance, M&A and investments.",
+                roadmap: [
+                    "Stage 1: 10+2 with maths; build comfort with numbers and business news.",
+                    "Stage 2: Do B.Com, BBA, or engineering + MBA (Finance) or pursue CFA alongside graduation.",
+                    "Stage 3: Secure internships in banks, NBFCs, or boutique investment firms; start as analyst.",
+                    "Stage 4: Grow into associate, VP, and director roles; later move into private equity or entrepreneurship."
+                ]
+            },
+            {
+                id: 10,
+                name: "Management Consultant",
+                icon: "📋",
+                class: "11–12",
+                stream: "Business & Consulting",
+                salary: "₹6–35 LPA",
+                desc: "Solve business problems across industries.",
+                roadmap: [
+                    "Stage 1: Any stream in 10+2; develop analytical thinking and communication skills.",
+                    "Stage 2: Graduate in engineering, economics, or commerce, then target top MBA (IIMs, ISB, etc.).",
+                    "Stage 3: Join consulting firms as business analyst/associate; work on cross‑industry projects.",
+                    "Stage 4: Grow to manager, partner, or move into leadership roles in client companies."
+                ]
+            },
+            {
+                id: 11,
+                name: "Business Analyst (IT / Product)",
+                icon: "📈",
+                class: "11–12",
+                stream: "Business & Product",
+                salary: "₹4–20 LPA",
+                desc: "Bridge between business and engineering teams.",
+                roadmap: [
+                    "Stage 1: 10+2 any stream with focus on English and maths.",
+                    "Stage 2: Degree in CS, business, or economics; learn SQL, basic programming, requirement analysis, and tools like JIRA.",
+                    "Stage 3: Start as junior BA or product analyst in IT/product companies.",
+                    "Stage 4: Progress to senior BA, product owner, or product manager."
+                ]
+            },
+            {
+                id: 12,
+                name: "HR Manager / Talent Acquisition",
+                icon: "🤝",
+                class: "11–12",
+                stream: "Business & HR",
+                salary: "₹3–25 LPA",
+                desc: "Manage people, recruitment and HR policies.",
+                roadmap: [
+                    "Stage 1: Any 10+2 stream; focus on communication and psychology basics.",
+                    "Stage 2: Do BBA/BA then MBA/PGDM in HR or industrial psychology.",
+                    "Stage 3: Start in HR operations, recruitment, or HR generalist roles.",
+                    "Stage 4: Move up to HR manager, HRBP, and CHRO positions."
+                ]
+            },
+            {
+                id: 13,
+                name: "Digital Marketing Specialist",
+                icon: "📱",
+                class: "11–12",
+                stream: "Marketing",
+                salary: "₹3–18 LPA",
+                desc: "Plan and run digital campaigns and analytics.",
+                roadmap: [
+                    "Stage 1: Any stream in 10+2; get basic exposure to social media, content, and analytics.",
+                    "Stage 2: Do graduation (any field) plus strong certification/courses in SEO, SEM, SMM, email marketing.",
+                    "Stage 3: Handle small projects for local businesses or internships in agencies/startups.",
+                    "Stage 4: Become digital marketing lead, growth marketer, or agency founder/freelancer."
+                ]
+            },
+            {
+                id: 14,
+                name: "Content Writer / Copywriter",
+                icon: "✍️",
+                class: "11–12",
+                stream: "Marketing & Media",
+                salary: "₹2–10 LPA",
+                desc: "Write content, ads, and marketing copy.",
+                roadmap: [
+                    "Stage 1: Any 10+2 stream; improve English and storytelling.",
+                    "Stage 2: Degree in English, journalism, mass comm, or any field plus writing portfolio.",
+                    "Stage 3: Take internships, freelance gigs, and blog/LinkedIn writing to show samples.",
+                    "Stage 4: Move into senior copywriter, content strategist, or content marketing manager roles."
+                ]
+            },
+            {
+                id: 15,
+                name: "Journalist / News Anchor",
+                icon: "🎥",
+                class: "11–12",
+                stream: "Media & Communication",
+                salary: "₹2–20 LPA",
+                desc: "Report, edit and present news content.",
+                roadmap: [
+                    "Stage 1: Any 10+2 stream; develop habit of news reading and public speaking.",
+                    "Stage 2: Pursue BJMC or mass communication/ journalism degree; practice reporting, editing, camera skills.",
+                    "Stage 3: Intern with news channels, newspapers, or digital media houses.",
+                    "Stage 4: Grow to senior reporter, anchor, editor, or start your own digital news channel."
+                ]
+            },
+            {
+                id: 16,
+                name: "Graphic Designer / Animator",
+                icon: "🎨",
+                class: "11–12",
+                stream: "Creative",
+                salary: "₹3–15 LPA",
+                desc: "Design visuals and motion graphics.",
+                roadmap: [
+                    "Stage 1: Any 10+2 stream; practice sketching, colour theory, and basic design tools.",
+                    "Stage 2: B.Des, diploma, or specialised graphic/animation course; learn Photoshop, Illustrator, After Effects, 3D tools.",
+                    "Stage 3: Build a strong portfolio and work with studios, agencies, or startups as junior designer/animator.",
+                    "Stage 4: Become senior designer, art director, or independent freelancer/studio owner."
+                ]
+            },
+            {
+                id: 17,
+                name: "Social Media Manager",
+                icon: "📣",
+                class: "11–12",
+                stream: "Marketing",
+                salary: "₹2–12 LPA",
+                desc: "Manage brands' social presence and engagement.",
+                roadmap: [
+                    "Stage 1: Any stream; start by managing your own or small pages to understand audience engagement.",
+                    "Stage 2: Degree in marketing/communication plus digital marketing/social media courses.",
+                    "Stage 3: Join agencies or brands as social media executive; manage content calendars and campaigns.",
+                    "Stage 4: Grow into social media lead, community manager, or digital marketing manager."
+                ]
+            },
+            {
+                id: 18,
+                name: "Doctor (MBBS → Specialist)",
+                icon: "🩺",
+                class: "11–12",
+                stream: "Healthcare",
+                salary: "₹10–50 LPA",
+                desc: "Clinical doctor and specialist roles.",
+                roadmap: [
+                    "Stage 1: Take 10+2 with PCB; score high in boards and prepare for NEET UG.",
+                    "Stage 2: Do MBBS (5.5 years), internship; later crack NEET PG or INI‑CET for MD/MS specialisation.",
+                    "Stage 3: Work as junior resident, medical officer, or private practitioner.",
+                    "Stage 4: Become consultant/specialist, hospital owner, or academic doctor in medical colleges."
+                ]
+            },
+            {
+                id: 19,
+                name: "Nurse / Nursing Administrator",
+                icon: "🩹",
+                class: "11–12",
+                stream: "Healthcare",
+                salary: "₹2–12 LPA",
+                desc: "Nursing and patient care roles.",
+                roadmap: [
+                    "Stage 1: 10+2 with PCB; interest in patient care.",
+                    "Stage 2: Do BSc Nursing or GNM; register with state nursing council.",
+                    "Stage 3: Start as staff nurse in hospitals or clinics.",
+                    "Stage 4: Grow into nursing educator, nursing superintendent, or hospital administrator."
+                ]
+            },
+            {
+                id: 20,
+                name: "Clinical Psychologist / Counselor",
+                icon: "🧠",
+                class: "11–12",
+                stream: "Healthcare & Education",
+                salary: "₹3–15 LPA",
+                desc: "Provide counselling and clinical psychology services.",
+                roadmap: [
+                    "Stage 1: 10+2 with any stream, psychology preferred.",
+                    "Stage 2: BA/BSc in Psychology → MA/MSc in Clinical/Counseling Psychology; required supervised training.",
+                    "Stage 3: Work in hospitals, schools, NGOs, or private clinics.",
+                    "Stage 4: Specialise in areas like child, sports, or organisational psychology and open private practice."
+                ]
+            },
+            {
+                id: 21,
+                name: "Brand Manager",
+                icon: "🏷️",
+                class: "11–12",
+                stream: "Marketing & Brand",
+                salary: "₹3–25 LPA",
+                desc: "Owns brand strategy and positioning.",
+                roadmap: [
+                    "Stage 1: 10+2 in any stream; build interest in marketing, consumer behaviour, and creativity.",
+                    "Stage 2: Do BBA/BCom/BA plus MBA/PGDM in Marketing or Brand Management; learn market research and campaign planning.",
+                    "Stage 3: Start as marketing executive, social media exec, or assistant brand manager in FMCG, startups, or agencies.",
+                    "Stage 4: Grow into brand manager, category head, and later marketing head or CMO."
+                ]
+            },
+            {
+                id: 22,
+                name: "Product Manager (Tech / SaaS)",
+                icon: "🧭",
+                class: "11–12",
+                stream: "Product & Tech",
+                salary: "₹6–40 LPA",
+                desc: "Defines product vision and delivery.",
+                roadmap: [
+                    "Stage 1: Any 10+2 stream; strengthen logical thinking and communication.",
+                    "Stage 2: Engineering/CS/BBA + product management or MBA; learn UX basics, analytics, agile, and roadmap planning.",
+                    "Stage 3: Enter as associate PM, business analyst, or project coordinator in tech companies.",
+                    "Stage 4: Advance to product manager, senior PM, and product head; possibly start own product startup."
+                ]
+            },
+            {
+                id: 23,
+                name: "Social Media Manager",
+                icon: "📱",
+                class: "11–12",
+                stream: "Marketing",
+                salary: "₹2–12 LPA",
+                desc: "Grows and engages audiences on social platforms.",
+                roadmap: [
+                    "Stage 1: Any 10+2; start managing personal/college pages and learn basic content tools.",
+                    "Stage 2: Graduation in marketing/mass media or any field plus digital marketing courses with focus on social media.",
+                    "Stage 3: Work as social media executive in agencies, brands, or startups; handle content calendars and reporting.",
+                    "Stage 4: Grow into social media lead, community manager, or digital marketing manager."
+                ]
+            },
+            {
+                id: 24,
+                name: "PR (Public Relations) Executive",
+                icon: "🗣️",
+                class: "11–12",
+                stream: "Communications",
+                salary: "₹2–15 LPA",
+                desc: "Manages media relations and corporate communications.",
+                roadmap: [
+                    "Stage 1: Any stream; improve spoken/written communication and networking skills.",
+                    "Stage 2: Do degree in mass communication, PR, or marketing; learn media relations and crisis communication.",
+                    "Stage 3: Join PR agencies or corporate communications teams as trainee or executive.",
+                    "Stage 4: Become PR manager, corporate communications head, or reputation consultant."
+                ]
+            },
+            {
+                id: 25,
+                name: "Video Editor / Motion Graphics Artist",
+                icon: "🎬",
+                class: "11–12",
+                stream: "Creative & Media",
+                salary: "₹2–12 LPA",
+                desc: "Edits video and creates motion graphics.",
+                roadmap: [
+                    "Stage 1: Any 10+2; start editing basic videos for YouTube/Instagram using free tools.",
+                    "Stage 2: Take media/film/animation course and learn Premiere Pro, Final Cut, After Effects, colour grading.",
+                    "Stage 3: Build a showreel and work with production houses, agencies, or creators as junior editor.",
+                    "Stage 4: Move up to senior editor, post‑production supervisor, or independent studio/freelancer."
+                ]
+            },
+            {
+                id: 26,
+                name: "Interior Designer",
+                icon: "🛋️",
+                class: "11–12",
+                stream: "Design",
+                salary: "₹2–15 LPA",
+                desc: "Designs interiors and spatial solutions.",
+                roadmap: [
+                    "Stage 1: 10+2 in any stream (maths helpful); build sketching and spatial sense.",
+                    "Stage 2: Do B.Des/BSc/Diploma in Interior Design; learn CAD tools, materials, and building basics.",
+                    "Stage 3: Assist senior designers or join design firms/real estate companies as junior designer.",
+                    "Stage 4: Grow into lead designer, studio owner, or specialist in commercial, residential, or luxury interiors."
+                ]
+            },
+            {
+                id: 27,
+                name: "Fashion Designer",
+                icon: "👗",
+                class: "11–12",
+                stream: "Design & Fashion",
+                salary: "₹2–20 LPA",
+                desc: "Designs apparel and fashion collections.",
+                roadmap: [
+                    "Stage 1: Any 10+2; develop drawing, fabric knowledge, and trend awareness.",
+                    "Stage 2: Study fashion design at NIFT/PEARL or similar institutes; learn pattern making, textiles, and merchandising.",
+                    "Stage 3: Work under labels, export houses, or retail fashion brands; build portfolio and runway/showcase experience.",
+                    "Stage 4: Launch own label, become creative director, or move into fashion styling/consulting."
+                ]
+            },
+            {
+                id: 28,
+                name: "Hotel Manager",
+                icon: "🏨",
+                class: "11–12",
+                stream: "Hospitality",
+                salary: "₹2–18 LPA",
+                desc: "Manages hotel operations and guest services.",
+                roadmap: [
+                    "Stage 1: 10+2 in any stream; good communication and service mindset.",
+                    "Stage 2: Do Bachelor of Hotel Management or hospitality degree; learn front office, F&B, housekeeping, and operations.",
+                    "Stage 3: Start as management trainee or supervisor in hotels, resorts, or cruise lines.",
+                    "Stage 4: Grow to department head, general manager, or hospitality consultant."
+                ]
+            },
+            {
+                id: 29,
+                name: "Chef",
+                icon: "👨‍🍳",
+                class: "10+2",
+                stream: "Culinary Arts",
+                salary: "₹1.5–12 LPA",
+                desc: "Prepares food and runs kitchen operations.",
+                roadmap: [
+                    "Stage 1: 10+2 any stream; passion for cooking and food hygiene.",
+                    "Stage 2: Diploma/Degree in culinary arts or hotel management with kitchen specialisation.",
+                    "Stage 3: Join hotels, restaurants, or cloud kitchens as commis/line cook; learn under senior chefs.",
+                    "Stage 4: Become head chef, executive chef, or start own restaurant, bakery, or catering service."
+                ]
+            },
+            {
+                id: 30,
+                name: "Travel Agent / Travel Consultant",
+                icon: "✈️",
+                class: "10+2",
+                stream: "Travel & Tourism",
+                salary: "₹1.5–10 LPA",
+                desc: "Plans travel itineraries and manages bookings.",
+                roadmap: [
+                    "Stage 1: 10+2 any stream; interest in geography, languages, and destinations.",
+                    "Stage 2: Take travel & tourism management course or certification; learn ticketing, visa, and itinerary planning.",
+                    "Stage 3: Work in travel agencies, OTAs, or tour companies as junior consultant.",
+                    "Stage 4: Become senior consultant or open your own travel agency or niche tour brand."
+                ]
+            },
+            {
+                id: 31,
+                name: "Event Manager",
+                icon: "🎪",
+                class: "11–12",
+                stream: "Events & Management",
+                salary: "₹2–12 LPA",
+                desc: "Plans and executes events and conferences.",
+                roadmap: [
+                    "Stage 1: Any 10+2; organise school/college fests and small events for practice.",
+                    "Stage 2: Do BBA/Event Management or similar course; learn budgeting, vendor management, and client handling.",
+                    "Stage 3: Join event agencies or wedding planners as coordinator or executive.",
+                    "Stage 4: Move up to event manager, creative head, or open your own event/wedding company."
+                ]
+            },
+            {
+                id: 32,
+                name: "Cabin Crew / Air Hostess",
+                icon: "🛫",
+                class: "11–12",
+                stream: "Aviation & Hospitality",
+                salary: "₹2–10 LPA",
+                desc: "Provides in-flight service and passenger safety.",
+                roadmap: [
+                    "Stage 1: 10+2 any stream; good health, grooming, and communication in English/Hindi (other languages a plus).",
+                    "Stage 2: Take cabin crew/aviation hospitality courses; learn safety, service, and emergency procedures.",
+                    "Stage 3: Clear airline selection tests, GD, and interviews; join as cabin crew.",
+                    "Stage 4: Grow into lead crew, trainer, or move to ground operations/hospitality management."
+                ]
+            },
+            {
+                id: 33,
+                name: "Airport Ground Staff",
+                icon: "🛄",
+                class: "10+2",
+                stream: "Aviation",
+                salary: "₹1–8 LPA",
+                desc: "Handles check-in, boarding and ground operations.",
+                roadmap: [
+                    "Stage 1: 10+2 any stream; customer service skills and basic English.",
+                    "Stage 2: Diploma in airport/aviation management; learn check‑in, baggage, and boarding operations.",
+                    "Stage 3: Join airlines or ground handling companies as CSA/ground staff.",
+                    "Stage 4: Move to supervisor, station manager, or transition into airline operations roles."
+                ]
+            },
+            {
+                id: 34,
+                name: "Bank Probationary Officer / Banking Officer",
+                icon: "🏦",
+                class: "11–12",
+                stream: "Banking & Finance",
+                salary: "₹3–12 LPA",
+                desc: "Works in banking operations and lending.",
+                roadmap: [
+                    "Stage 1: 10+2 any stream; strong maths and reasoning skills.",
+                    "Stage 2: Complete graduation (any field); prepare for IBPS/SBI PO or similar exams.",
+                    "Stage 3: Get selected as PO, undergo probation and departmental training.",
+                    "Stage 4: Climb to branch manager, regional manager, and senior management in banking."
+                ]
+            },
+            {
+                id: 35,
+                name: "Insurance Advisor / Relationship Manager",
+                icon: "🧾",
+                class: "10+2",
+                stream: "Insurance & Finance",
+                salary: "₹1.5–12 LPA",
+                desc: "Sells insurance products and manages client relationships.",
+                roadmap: [
+                    "Stage 1: Any 10+2; interest in sales, finance, and communication.",
+                    "Stage 2: Graduation in commerce/finance/any stream; IRDAI license and product training from insurers.",
+                    "Stage 3: Start with insurance companies or banks as advisor/relationship manager.",
+                    "Stage 4: Grow into area manager, cluster head, or top‑earning independent advisor."
+                ]
+            },
+            {
+                id: 36,
+                name: "Corporate Lawyer",
+                icon: "⚖️",
+                class: "11–12",
+                stream: "Law",
+                salary: "₹3–30 LPA",
+                desc: "Handles corporate legal work and compliance.",
+                roadmap: [
+                    "Stage 1: 10+2 in any stream; strong interest in law, reading, and debate.",
+                    "Stage 2: Clear CLAT/AILET and pursue 5‑year BA/BBA LLB or 3‑year LLB after graduation.",
+                    "Stage 3: Join law firms, corporate legal departments, or do internships in M&A, contracts, compliance.",
+                    "Stage 4: Become senior associate, partner, or in‑house general counsel."
+                ]
+            },
+            {
+                id: 37,
+                name: "Civil Services Officer (IAS/IPS/IFS)",
+                icon: "🏛️",
+                class: "11–12",
+                stream: "Public Service",
+                salary: "Government Pay",
+                desc: "Works in public administration and governance.",
+                roadmap: [
+                    "Stage 1: 10+2 any stream; read newspapers, NCERTs, and build general awareness.",
+                    "Stage 2: Do graduation in any discipline; prepare for UPSC CSE with coaching or self‑study.",
+                    "Stage 3: Clear prelims, mains, and interview; join training at LBSNAA/other academies.",
+                    "Stage 4: Serve in various administrative roles; grow to senior positions like Secretary, DGP, Ambassador."
+                ]
+            },
+            {
+                id: 38,
+                name: "Police Sub‑Inspector / State Police Officer",
+                icon: "👮",
+                class: "10+2",
+                stream: "Law Enforcement",
+                salary: "₹1.5–8 LPA",
+                desc: "Enforces law at state level and maintains public order.",
+                roadmap: [
+                    "Stage 1: 10+2/graduation depending on state rules; maintain fitness and discipline.",
+                    "Stage 2: Prepare for state PSC/Police recruitment exams and physical tests.",
+                    "Stage 3: Get selected as SI/ASI; undergo police training at state academies.",
+                    "Stage 4: Rise through ranks to Inspector, DSP, SP and higher, based on exams and performance."
+                ]
+            },
+            {
+                id: 39,
+                name: "Defence Officer (Army/Navy/Air Force)",
+                icon: "🎖️",
+                class: "11–12",
+                stream: "Defence Services",
+                salary: "Government Pay",
+                desc: "Commissioned officer in defence forces.",
+                roadmap: [
+                    "Stage 1: 10+2 with PCM for technical roles; clear NDA/NA or prepare for CDS after graduation.",
+                    "Stage 2: Qualify written exam + SSB interview + medical; join NDA/IMA/AFA/INA.",
+                    "Stage 3: Serve as commissioned officer in chosen branch; gain field and staff experience.",
+                    "Stage 4: Grow to commanding and strategic roles; options later in corporate security or administration."
+                ]
+            },
+            {
+                id: 40,
+                name: "Rural Development / Social Sector Officer",
+                icon: "🌾",
+                class: "10+2",
+                stream: "Social Development",
+                salary: "₹1.5–10 LPA",
+                desc: "Works on community development programs and policy.",
+                roadmap: [
+                    "Stage 1: 10+2 any stream with interest in social work and governance.",
+                    "Stage 2: Degree in social work, rural management, or development studies.",
+                    "Stage 3: Work with government schemes, NGOs, or development agencies as project officer/field coordinator.",
+                    "Stage 4: Move into senior program manager, policy specialist, or international development roles."
+                ]
+            },
+            {
+                id: 41,
+                name: "Dentist (BDS)",
+                icon: "🦷",
+                class: "11–12",
+                stream: "Healthcare",
+                salary: "₹3–30 LPA",
+                desc: "Provides dental care and treatment.",
+                roadmap: [
+                    "Stage 1: 10+2 with Physics, Chemistry, Biology; prepare for NEET UG with strong focus on biology.",
+                    "Stage 2: Complete BDS (5 years including internship) at a recognised dental college.",
+                    "Stage 3: Work as junior dentist in clinics/hospitals or pursue MDS for specialisation.",
+                    "Stage 4: Open own clinic, become consultant, or move into teaching and research."
+                ]
+            },
+            {
+                id: 42,
+                name: "Ayurvedic Doctor (BAMS)",
+                icon: "🌿",
+                class: "11–12",
+                stream: "Healthcare",
+                salary: "₹2–15 LPA",
+                desc: "Practices Ayurvedic medicine and wellness.",
+                roadmap: [
+                    "Stage 1: 10+2 with PCB and required minimum percentage; appear for relevant entrance exams (often NEET or state exams).",
+                    "Stage 2: Complete BAMS (4.5 years + internship), studying Ayurvedic medicine and basic modern medicine.",
+                    "Stage 3: Join Ayurvedic hospitals, wellness centres, or government AYUSH setups.",
+                    "Stage 4: Start own clinic, work as wellness consultant, or move into Ayurvedic product development."
+                ]
+            },
+            {
+                id: 43,
+                name: "Homeopathic Doctor (BHMS)",
+                icon: "🩺",
+                class: "11–12",
+                stream: "Healthcare",
+                salary: "₹2–12 LPA",
+                desc: "Practices homeopathy with BHMS qualification.",
+                roadmap: [
+                    "Stage 1: 10+2 with PCB and eligibility for medical entrance; clear NEET or state BHMS entrance as per rules.",
+                    "Stage 2: Complete BHMS degree with internship focusing on homeopathic therapeutics.",
+                    "Stage 3: Practice as junior homeopathic doctor in clinics or under seniors.",
+                    "Stage 4: Open own clinic, join multi‑speciality centres, or go into teaching after higher studies."
+                ]
+            },
+            {
+                id: 44,
+                name: "Physiotherapist (BPT)",
+                icon: "🏃",
+                class: "11–12",
+                stream: "Healthcare",
+                salary: "₹2–12 LPA",
+                desc: "Rehabilitation, physiotherapy and sports care.",
+                roadmap: [
+                    "Stage 1: 10+2 with PCB; interest in sports, rehabilitation, and human anatomy.",
+                    "Stage 2: Do BPT (4.5 years including internship).",
+                    "Stage 3: Work in hospitals, sports centres, rehab clinics, or with orthopaedic/neurology setups.",
+                    "Stage 4: Specialise (sports, neuro, cardio‑pulmonary), open own clinic, or work with sports teams."
+                ]
+            },
+            {
+                id: 45,
+                name: "Pharmacist (B.Pharm)",
+                icon: "💊",
+                class: "11–12",
+                stream: "Pharmacy",
+                salary: "₹2–12 LPA",
+                desc: "Works in pharmacy and drug dispensing.",
+                roadmap: [
+                    "Stage 1: 10+2 with PCM/PCB; clear state or institute pharmacy entrance tests where needed.",
+                    "Stage 2: Complete B.Pharm (4 years) and optional M.Pharm for specialisation.",
+                    "Stage 3: Join hospitals, retail pharmacies, pharma companies, or clinical research as pharmacist or executive.",
+                    "Stage 4: Grow into clinical pharmacist, regulatory expert, pharma manager, or start own pharmacy."
+                ]
+            },
+            {
+                id: 46,
+                name: "Nurse (B.Sc / GNM)",
+                icon: "🩺",
+                class: "11–12",
+                stream: "Healthcare",
+                salary: "₹1.5–10 LPA",
+                desc: "Provides nursing care in hospitals and clinics.",
+                roadmap: [
+                    "Stage 1: 10+2 with PCB; interest in patient care.",
+                    "Stage 2: Do B.Sc Nursing (4 years) or GNM; register with state nursing council.",
+                    "Stage 3: Work as staff nurse in hospitals, clinics, or NGOs.",
+                    "Stage 4: Become nurse educator, nursing superintendent, or move abroad for advanced roles."
+                ]
+            },
+            {
+                id: 47,
+                name: "Medical Laboratory Technologist (BMLT)",
+                icon: "🔬",
+                class: "11–12",
+                stream: "Healthcare",
+                salary: "₹1.5–8 LPA",
+                desc: "Works in diagnostic labs and testing.",
+                roadmap: [
+                    "Stage 1: 10+2 with PCB, interest in diagnostics and lab work.",
+                    "Stage 2: Complete BMLT or related paramedical degree/diploma.",
+                    "Stage 3: Work in pathology labs, hospitals, diagnostic centres as lab technologist.",
+                    "Stage 4: Grow to senior technologist, lab manager, or start own diagnostic lab (with regulations)."
+                ]
+            },
+            {
+                id: 48,
+                name: "Radiology & Imaging Technologist",
+                icon: "🧪",
+                class: "11–12",
+                stream: "Healthcare",
+                salary: "₹1.5–8 LPA",
+                desc: "Operates imaging equipment like X‑ray, CT, MRI.",
+                roadmap: [
+                    "Stage 1: 10+2 with PCB; interest in imaging technology.",
+                    "Stage 2: Do B.Sc Radiology/Medical Imaging or paramedical diploma in radiography.",
+                    "Stage 3: Join hospitals or diagnostic centres operating X‑ray, CT, MRI under radiologists.",
+                    "Stage 4: Advance to senior technologist, modality specialist, or imaging centre manager."
+                ]
+            },
+            {
+                id: 49,
+                name: "Operation Theatre (OT) Technologist",
+                icon: "🩺",
+                class: "11–12",
+                stream: "Healthcare",
+                salary: "₹1.5–8 LPA",
+                desc: "Assists in operation theatres and sterile procedures.",
+                roadmap: [
+                    "Stage 1: 10+2 with PCB; comfortable with surgical environment and protocols.",
+                    "Stage 2: Complete B.Sc or diploma in OT Technology.",
+                    "Stage 3: Work in operation theatres assisting surgeons, anaesthetists, and nurses.",
+                    "Stage 4: Grow to senior OT technologist, OT in‑charge, or hospital theatre coordinator."
+                ]
+            },
+            {
+                id: 50,
+                name: "Anaesthesia Technician",
+                icon: "🩺",
+                class: "11–12",
+                stream: "Healthcare",
+                salary: "₹1.5–8 LPA",
+                desc: "Supports anaesthesiologists in perioperative care.",
+                roadmap: [
+                    "Stage 1: 10+2 with PCB; interest in critical care.",
+                    "Stage 2: Take diploma/B.Sc in Anaesthesia Technology in recognised institutes.",
+                    "Stage 3: Assist anaesthesiologists in OT, ICU, and emergency care.",
+                    "Stage 4: Move into senior anaesthesia technologist roles or manage anaesthesia departments."
+                ]
+            },
+            {
+                id: 51,
+                name: "Emergency / Critical Care Technician",
+                icon: "🚑",
+                class: "10+2",
+                stream: "Healthcare",
+                salary: "₹1–8 LPA",
+                desc: "Works in emergency departments and critical care support.",
+                roadmap: [
+                    "Stage 1: 10+2 any stream; ability to handle stress and emergencies.",
+                    "Stage 2: Do paramedical course in emergency medical technology or critical care.",
+                    "Stage 3: Work in emergency departments, ICUs, and ambulance services.",
+                    "Stage 4: Progress to senior critical care technologist, emergency coordinator, or trainer."
+                ]
+            },
+            {
+                id: 52,
+                name: "Dialysis Technician",
+                icon: "💧",
+                class: "10+2",
+                stream: "Healthcare",
+                salary: "₹1–8 LPA",
+                desc: "Operates dialysis machines and cares for patients undergoing dialysis.",
+                roadmap: [
+                    "Stage 1: 10+2 with PCB; interest in long‑term patient care.",
+                    "Stage 2: Complete diploma/B.Sc in Dialysis Technology.",
+                    "Stage 3: Work in dialysis centres or nephrology departments handling dialysis machines and procedures.",
+                    "Stage 4: Become senior dialysis technologist, centre in‑charge, or educator for dialysis programs."
+                ]
+            },
+            {
+                id: 53,
+                name: "Optometrist (B.Sc Optometry)",
+                icon: "👓",
+                class: "11–12",
+                stream: "Healthcare",
+                salary: "₹1.5–10 LPA",
+                desc: "Primary eye care, vision testing and optical services.",
+                roadmap: [
+                    "Stage 1: 10+2 with PCB/PCM; good attention to detail and patient interaction.",
+                    "Stage 2: Study B.Sc Optometry (3–4 years) in recognised institutions.",
+                    "Stage 3: Work in eye hospitals, optical chains, or vision centres.",
+                    "Stage 4: Start own optical practice, specialise (low vision, contact lenses), or move into eye care industry roles."
+                ]
+            },
+            {
+                id: 54,
+                name: "Occupational Therapist",
+                icon: "👐",
+                class: "11–12",
+                stream: "Healthcare",
+                salary: "₹1.5–10 LPA",
+                desc: "Helps patients regain daily functioning and independence.",
+                roadmap: [
+                    "Stage 1: 10+2 with PCB; interest in rehabilitation and helping people regain daily function.",
+                    "Stage 2: Do BOT (Bachelor of Occupational Therapy).",
+                    "Stage 3: Work in hospitals, rehab centres, schools, and community health programs.",
+                    "Stage 4: Specialise in paediatric, neuro, or geriatric OT and lead rehab teams or run own centre."
+                ]
+            },
+            {
+                id: 55,
+                name: "Speech and Hearing Therapist / Audiologist",
+                icon: "🗣️",
+                class: "11–12",
+                stream: "Healthcare",
+                salary: "₹1–8 LPA",
+                desc: "Works with communication disorders and hearing care.",
+                roadmap: [
+                    "Stage 1: 10+2 with PCB; interest in communication disorders.",
+                    "Stage 2: Complete BASLP or B.Sc in Speech & Hearing.",
+                    "Stage 3: Work in hospitals, special schools, ENT clinics, or hearing aid centres.",
+                    "Stage 4: Become senior therapist, clinic owner, or researcher in speech and audiology."
+                ]
+            },
+            {
+                id: 56,
+                name: "Dietitian / Nutritionist",
+                icon: "🥗",
+                class: "11–12",
+                stream: "Healthcare & Wellness",
+                salary: "₹1.5–12 LPA",
+                desc: "Advises on diets, nutrition and clinical nutrition plans.",
+                roadmap: [
+                    "Stage 1: 10+2 with PCB/home science; interest in food science and health.",
+                    "Stage 2: B.Sc/M.Sc in Nutrition, Dietetics, or Food Science; clinical dietetics specialisation is preferred for hospital roles.",
+                    "Stage 3: Work in hospitals, gyms, wellness centres, or as online nutrition consultant.",
+                    "Stage 4: Become chief dietitian, sports nutrition expert, or run your own nutrition practice and programs."
+                ]
+            },
+            {
+                id: 57,
+                name: "Clinical Psychologist / Mental Health Counselor",
+                icon: "🧠",
+                class: "11–12",
+                stream: "Healthcare & Counseling",
+                salary: "₹2–15 LPA",
+                desc: "Provides clinical therapy and counselling services.",
+                roadmap: [
+                    "Stage 1: 10+2 any stream (psychology preferable); strong empathy and communication.",
+                    "Stage 2: BA/B.Sc in Psychology → MA/MSc in Clinical/Counselling Psychology; for clinical psychologist, follow RCI‑approved path.",
+                    "Stage 3: Work in hospitals, clinics, schools, NGOs, or tele‑counselling platforms.",
+                    "Stage 4: Specialise (child, addiction, workplace) and open private practice or consult with organisations."
+                ]
+            },
+            {
+                id: 58,
+                name: "Hospital Administrator / Healthcare Manager",
+                icon: "🏥",
+                class: "11–12",
+                stream: "Healthcare Management",
+                salary: "₹3–25 LPA",
+                desc: "Manages hospital operations, finance and administration.",
+                roadmap: [
+                    "Stage 1: 10+2 any stream; interest in management plus healthcare environment.",
+                    "Stage 2: Graduation in any field + MBA/PGDM in Hospital & Healthcare Management or BHA (Bachelor of Hospital Administration).",
+                    "Stage 3: Join hospitals as management trainee, operations executive, or admin officer.",
+                    "Stage 4: Grow into hospital administrator, operations head, or healthcare consultant."
+                ]
+            },
+            {
+                id: 59,
+                name: "Public Health / Epidemiology Professional",
+                icon: "🧾",
+                class: "11–12",
+                stream: "Public Health",
+                salary: "₹2–20 LPA",
+                desc: "Works in population health, research and policy.",
+                roadmap: [
+                    "Stage 1: 10+2 with science; interest in community health and policy.",
+                    "Stage 2: Graduation in medicine, nursing, life sciences, or social sciences + MPH or public health diploma.",
+                    "Stage 3: Work with government programs, NGOs, research institutes, or international health projects.",
+                    "Stage 4: Become senior public health specialist, program director, or policy advisor."
+                ]
+            },
+            {
+                id: 60,
+                name: "Telemedicine / Health Tech Coordinator",
+                icon: "📱",
+                class: "11–12",
+                stream: "Health Tech",
+                salary: "₹2–12 LPA",
+                desc: "Coordinates telemedicine services and health tech solutions.",
+                roadmap: [
+                    "Stage 1: 10+2 any stream; good digital skills and interest in healthcare.",
+                    "Stage 2: Graduation in healthcare management, IT, or allied health plus short courses in telemedicine/health informatics.",
+                    "Stage 3: Work in telemedicine platforms, e‑clinics, or hospitals managing virtual consultations and patient journeys.",
+                    "Stage 4: Grow into product/operations roles in health‑tech startups or manage large telehealth networks."
+                ]
+            },
+            {
+                id: 61,
+                name: "Yoga Instructor",
+                icon: "🧘",
+                class: "10+2",
+                stream: "Wellness",
+                salary: "₹1–8 LPA",
+                desc: "Teaches yoga and holistic wellbeing.",
+                roadmap: [
+                    "Stage 1: 10+2 any stream; personal practice of yoga, basic fitness, and interest in holistic health.",
+                    "Stage 2: Complete certificate/diploma/B.Sc in Yoga from recognised institutes (e.g., universities, AYUSH‑approved centres).",
+                    "Stage 3: Start teaching at gyms, studios, schools, or as community/online instructor.",
+                    "Stage 4: Build a personal brand, run your own studio or online platform, or work as corporate wellness/yoga consultant."
+                ]
+            },
+            {
+                id: 62,
+                name: "Fitness Trainer / Personal Trainer",
+                icon: "🏋️",
+                class: "10+2",
+                stream: "Fitness & Wellness",
+                salary: "₹1–10 LPA",
+                desc: "Designs fitness programs and trains clients.",
+                roadmap: [
+                    "Stage 1: 10+2 any stream; strong interest in exercise, gym workouts, and basic anatomy.",
+                    "Stage 2: Obtain recognised fitness certifications (ACE, ACSM, ISSA, or Indian academies) and CPR/first‑aid training.",
+                    "Stage 3: Work as gym floor trainer or personal trainer in fitness centres or housing societies.",
+                    "Stage 4: Grow into senior trainer, fitness manager, corporate wellness coach, or online fitness coach."
+                ]
+            },
+            {
+                id: 63,
+                name: "Sports Coach (School/Academy)",
+                icon: "🏅",
+                class: "10+2",
+                stream: "Sports",
+                salary: "₹1–8 LPA",
+                desc: "Coaches athletes and runs sports programs.",
+                roadmap: [
+                    "Stage 1: 10+2 with strong sports background at school/club level.",
+                    "Stage 2: Do B.P.Ed/M.P.Ed or specialised coaching certifications in a particular sport.",
+                    "Stage 3: Join schools, sports academies, or district sports offices as coach/assistant coach.",
+                    "Stage 4: Become head coach, state/national‑level coach, or start your own sports academy."
+                ]
+            },
+            {
+                id: 64,
+                name: "Physical Education Teacher",
+                icon: "🏫",
+                class: "10+2",
+                stream: "Education & Sports",
+                salary: "₹1.5–10 LPA",
+                desc: "Teaches physical education in schools and colleges.",
+                roadmap: [
+                    "Stage 1: 10+2 any stream with active participation in sports and physical activities.",
+                    "Stage 2: B.P.Ed (and later M.P.Ed for higher posts); clear school eligibility norms for private/government schools.",
+                    "Stage 3: Work as PET in schools/colleges, managing sports periods and events.",
+                    "Stage 4: Advance to sports coordinator, HOD (Physical Education), or district sports officer roles."
+                ]
+            },
+            {
+                id: 65,
+                name: "Wellness Coach / Health Counselor",
+                icon: "💬",
+                class: "10+2",
+                stream: "Wellness & Counseling",
+                salary: "₹1–10 LPA",
+                desc: "Provides lifestyle and mental wellness coaching.",
+                roadmap: [
+                    "Stage 1: 10+2 any stream; interest in lifestyle, nutrition, and mental wellbeing.",
+                    "Stage 2: Short‑term certifications in wellness coaching, nutrition, psychology, or health management.",
+                    "Stage 3: Work in wellness centres, corporate wellness programs, gyms, or as online coach.",
+                    "Stage 4: Build niche expertise (stress, sleep, weight, corporate wellness) and scale via workshops, courses, and online programs."
+                ]
+            },
+            {
+                id: 66,
+                name: "Spa Therapist / Wellness Therapist",
+                icon: "💆",
+                class: "10+2",
+                stream: "Wellness & Beauty",
+                salary: "₹1–6 LPA",
+                desc: "Provides spa and relaxation therapies.",
+                roadmap: [
+                    "Stage 1: 10th/10+2; interest in beauty and relaxation therapies, with good hygiene and communication.",
+                    "Stage 2: Certificate/diploma in spa therapy, massage, or wellness from recognised academies.",
+                    "Stage 3: Work in spas, hotels, wellness resorts, or cruise ships as therapist.",
+                    "Stage 4: Become senior therapist, spa manager, or open your own spa/wellness studio."
+                ]
+            },
+            {
+                id: 67,
+                name: "Beautician / Beauty & Skin Therapist",
+                icon: "💄",
+                class: "10+2",
+                stream: "Beauty & Wellness",
+                salary: "₹1–6 LPA",
+                desc: "Provides beauty treatments and skincare services.",
+                roadmap: [
+                    "Stage 1: 10th/10+2; interest in makeup, skincare, and grooming.",
+                    "Stage 2: Complete beautician/ cosmetology courses from recognised institutes.",
+                    "Stage 3: Work in salons, beauty clinics, or as freelance makeup artist.",
+                    "Stage 4: Open your own salon or become brand educator/trainer for cosmetic brands."
+                ]
+            },
+            {
+                id: 68,
+                name: "Hair Stylist",
+                icon: "✂️",
+                class: "10+2",
+                stream: "Beauty & Salon",
+                salary: "₹1–6 LPA",
+                desc: "Designs and styles hair in salons or freelance.",
+                roadmap: [
+                    "Stage 1: 10th/10+2; creativity and interest in hair care and fashion.",
+                    "Stage 2: Hairdressing courses and apprenticeships under experienced stylists.",
+                    "Stage 3: Work in salons, spas, or as on‑call stylist for shoots and events.",
+                    "Stage 4: Become senior stylist, salon owner, or celebrity/fashion stylist."
+                ]
+            },
+            {
+                id: 69,
+                name: "School Counselor (Career/Emotional)",
+                icon: "🧑‍🏫",
+                class: "11–12",
+                stream: "Education & Counseling",
+                salary: "₹1.5–10 LPA",
+                desc: "Supports students with career and emotional guidance.",
+                roadmap: [
+                    "Stage 1: 10+2 any stream; strong empathy and listening skills.",
+                    "Stage 2: Graduation plus diploma/degree in counseling psychology or guidance and counseling.",
+                    "Stage 3: Work in schools, coaching institutes, or NGOs as counselor.",
+                    "Stage 4: Grow into senior counselor, school counseling coordinator, or independent counseling practice."
+                ]
+            },
+            {
+                id: 70,
+                name: "Special Educator",
+                icon: "♿",
+                class: "11–12",
+                stream: "Education",
+                salary: "₹1.5–10 LPA",
+                desc: "Works with children with special needs and learning differences.",
+                roadmap: [
+                    "Stage 1: 10+2 any stream; interest in working with children with special needs.",
+                    "Stage 2: B.Ed in Special Education or regular B.Ed plus RCI‑recognised special education training.",
+                    "Stage 3: Join inclusive schools, special schools, or therapy centres as special educator.",
+                    "Stage 4: Become coordinator, trainer, or run your own special education/therapy centre."
+                ]
+            },
+            {
+                id: 71,
+                name: "Corporate Trainer (Soft Skills / Behavioural)",
+                icon: "🎓",
+                class: "11–12",
+                stream: "Training & L&D",
+                salary: "₹2–20 LPA",
+                desc: "Delivers training programs in corporate settings.",
+                roadmap: [
+                    "Stage 1: 10+2 any stream; strong communication and interest in teaching adults.",
+                    "Stage 2: Graduation (any field) plus certifications or experience in communication, leadership, or HR/L&D.",
+                    "Stage 3: Work in training companies or corporate L&D teams as trainer or training executive.",
+                    "Stage 4: Become senior trainer, L&D manager, or independent corporate trainer/consultant."
+                ]
+            },
+            {
+                id: 72,
+                name: "EdTech Content Creator / Instructional Designer",
+                icon: "📚",
+                class: "11–12",
+                stream: "Education Technology",
+                salary: "₹2–20 LPA",
+                desc: "Designs courses and educational content for platforms.",
+                roadmap: [
+                    "Stage 1: 10+2 any stream; strength in one subject and interest in digital teaching.",
+                    "Stage 2: Degree in education, instructional design, or subject area plus ID/curriculum design courses.",
+                    "Stage 3: Join EdTech startups creating curriculum, videos, quizzes, and courses.",
+                    "Stage 4: Move into lead instructional designer, content head, or start your own online course brand."
+                ]
+            },
+            {
+                id: 73,
+                name: "Medical Sales Representative (Pharma/Devices)",
+                icon: "🚑",
+                class: "10+2",
+                stream: "Pharma Sales",
+                salary: "₹1.5–8 LPA",
+                desc: "Sells medical products to healthcare professionals.",
+                roadmap: [
+                    "Stage 1: 10+2 science preferred; good communication and willingness to travel.",
+                    "Stage 2: Graduation in science/pharmacy or any field plus pharma sales training.",
+                    "Stage 3: Work as MR or sales executive visiting doctors, hospitals, and retailers.",
+                    "Stage 4: Grow into area manager, regional manager, or product/brand manager in pharma/med‑tech."
+                ]
+            },
+            {
+                id: 74,
+                name: "Health Insurance Claims / Medical Coding Specialist",
+                icon: "🧾",
+                class: "10+2",
+                stream: "Health Insurance",
+                salary: "₹1–8 LPA",
+                desc: "Handles claims processing and medical coding.",
+                roadmap: [
+                    "Stage 1: 10+2 any stream; basic computer and English skills.",
+                    "Stage 2: Diploma/certification in medical coding, health insurance, or hospital billing.",
+                    "Stage 3: Work in TPA, insurance companies, or hospitals handling claims and coding.",
+                    "Stage 4: Progress to team lead, quality auditor, or healthcare revenue cycle manager."
+                ]
+            },
+            {
+                id: 75,
+                name: "Health Data / Health Informatics Associate",
+                icon: "💻",
+                class: "11–12",
+                stream: "Health Tech & Data",
+                salary: "₹2–15 LPA",
+                desc: "Manages health data systems and EMR/EHR workflows.",
+                roadmap: [
+                    "Stage 1: 10+2 with science/IT; interest in both healthcare and data/IT.",
+                    "Stage 2: Graduation in health information management, IT, or allied health + informatics/EMR training.",
+                    "Stage 3: Join hospitals, labs, or health‑tech companies managing EMR/EHR and health data systems.",
+                    "Stage 4: Grow into health informatics specialist, implementation consultant, or product role in health‑tech."
+                ]
+            },
+            {
+                id: 76,
+                name: "Rehabilitation Center Coordinator",
+                icon: "🏥",
+                class: "10+2",
+                stream: "Rehabilitation & Social Services",
+                salary: "₹1–8 LPA",
+                desc: "Coordinates rehab programs and patient care.",
+                roadmap: [
+                    "Stage 1: 10+2 any stream; interest in addiction recovery, mental health, or physical rehab.",
+                    "Stage 2: Degree/diploma in social work, psychology, or rehab sciences.",
+                    "Stage 3: Work in de‑addiction or rehab centres coordinating patient programs and therapy schedules.",
+                    "Stage 4: Advance to centre manager, NGO program head, or policy roles in rehabilitation services."
+                ]
+            },
+            {
+                id: 77,
+                name: "Diagnostic Centre Front Office / Patient Relationship Executive",
+                icon: "📋",
+                class: "10+2",
+                stream: "Healthcare Administration",
+                salary: "₹1–8 LPA",
+                desc: "Manages front office, patient coordination and billing.",
+                roadmap: [
+                    "Stage 1: 10+2 any stream; strong communication and basic computer skills.",
+                    "Stage 2: Short courses in hospital administration/medical office management.",
+                    "Stage 3: Work at hospitals/diagnostic centres handling reception, billing, and patient coordination.",
+                    "Stage 4: Grow into patient experience manager, front office supervisor, or operations coordinator."
+                ]
+            },
+            {
+                id: 78,
+                name: "Community Health Worker / ASHA‑like Roles (NGO/Govt)",
+                icon: "🏥",
+                class: "10+2",
+                stream: "Community Health",
+                salary: "₹1–6 LPA",
+                desc: "Delivers community health services and outreach.",
+                roadmap: [
+                    "Stage 1: Basic schooling (10th/12th) and deep interest in community service.",
+                    "Stage 2: Short training programs in community health, maternal and child health, or public health.",
+                    "Stage 3: Work with government schemes or NGOs delivering health awareness and basic services.",
+                    "Stage 4: Progress to supervisor, block coordinator, or NGO project officer; can later pursue higher public health studies."
+                ]
+            },
+            {
+                id: 79,
+                name: "Elderly Caregiver / Geriatric Care Associate",
+                icon: "👵",
+                class: "10+2",
+                stream: "Care Services",
+                salary: "₹1–6 LPA",
+                desc: "Provides day‑to‑day care for elderly individuals.",
+                roadmap: [
+                    "Stage 1: 10th/12th; compassion, patience, and willingness to support elderly people.",
+                    "Stage 2: Certificate courses in geriatric care, nursing assistant, or home health aide.",
+                    "Stage 3: Work with home‑care agencies, NGOs, or families providing day‑to‑day elder care.",
+                    "Stage 4: Become senior caregiver, supervisor, or run your own elder‑care service with a trained team."
+                ]
+            },
+            {
+                id: 80,
+                name: "Rehabilitation & Fitness Center Manager",
+                icon: "🏋️",
+                class: "10+2",
+                stream: "Fitness Management",
+                salary: "₹2–12 LPA",
+                desc: "Manages rehab and fitness facility operations.",
+                roadmap: [
+                    "Stage 1: 10+2 any stream; interest in both fitness and management.",
+                    "Stage 2: Graduation in sports science, physiotherapy, or management plus courses in facility management.",
+                    "Stage 3: Work as operations executive or assistant manager in rehab and fitness centres.",
+                    "Stage 4: Become centre manager, multi‑branch operations head, or start your own rehab/fitness facility."
+                ]
+            },
+            {
+                id: 81,
+                name: "Lawyer (LLB after Arts)",
+                icon: "📚",
+                class: "11–12",
+                stream: "Law",
+                salary: "₹3–25 LPA",
+                desc: "Practices law after LLB qualification.",
+                roadmap: [
+                    "Stage 1: 10+2 Arts with strong interest in civics, political science, and language.",
+                    "Stage 2: Clear CLAT/other law entrances and do BA LLB (5 years) or BA + 3‑year LLB.",
+                    "Stage 3: Intern under advocates, law firms, or NGOs; then start practice or join firms as associate.",
+                    "Stage 4: Grow into senior lawyer, corporate counsel, or judge (through judicial services exams)."
+                ]
+            },
+            {
+                id: 82,
+                name: "Journalist / Reporter (BJMC)",
+                icon: "📝",
+                class: "11–12",
+                stream: "Media",
+                salary: "₹2–20 LPA",
+                desc: "Reports news and produces journalistic content.",
+                roadmap: [
+                    "Stage 1: 10+2 Arts; strong writing and curiosity about news and society.",
+                    "Stage 2: Pursue BJMC or BA Journalism & Mass Communication.",
+                    "Stage 3: Intern with news channels, newspapers, or digital media; start as reporter/sub‑editor.",
+                    "Stage 4: Become senior journalist, editor, anchor, or start your own digital news channel."
+                ]
+            },
+            {
+                id: 83,
+                name: "Content Writer / Blogger",
+                icon: "✍️",
+                class: "11–12",
+                stream: "Content & Media",
+                salary: "₹1.5–12 LPA",
+                desc: "Creates written content for blogs and marketing.",
+                roadmap: [
+                    "Stage 1: 10+2 Arts; strong language and reading habits.",
+                    "Stage 2: BA in English/Journalism or any Arts degree plus content/SEO writing courses.",
+                    "Stage 3: Build a portfolio via blogs, internships, and freelance gigs.",
+                    "Stage 4: Grow into senior content strategist, editor, or full‑time blogger/creator."
+                ]
+            },
+            {
+                id: 84,
+                name: "Digital Marketing Specialist (Arts)",
+                icon: "📈",
+                class: "11–12",
+                stream: "Marketing",
+                salary: "₹2–18 LPA",
+                desc: "Digital marketing with creative and analytical skills.",
+                roadmap: [
+                    "Stage 1: 10+2 Arts; interest in social media, brands, and online trends.",
+                    "Stage 2: BA/BBA or any Arts degree plus certifications in SEO, SEM, SMM, analytics.",
+                    "Stage 3: Join agencies or startups as digital marketing executive.",
+                    "Stage 4: Move into performance marketer, growth manager, or start your own marketing agency."
+                ]
+            },
+            {
+                id: 85,
+                name: "Graphic Designer (BFA / Design)",
+                icon: "🎨",
+                class: "11–12",
+                stream: "Design",
+                salary: "₹2–12 LPA",
+                desc: "Designs visuals and brand assets.",
+                roadmap: [
+                    "Stage 1: 10+2 Arts; sketching and visual creativity.",
+                    "Stage 2: Do BFA, B.Des, or specialised graphic design course; learn Adobe tools and UX basics.",
+                    "Stage 3: Work in design studios, agencies, or product companies with a strong portfolio.",
+                    "Stage 4: Grow into senior designer, art director, or freelance studio owner."
+                ]
+            },
+            {
+                id: 86,
+                name: "Fashion Designer (Arts)",
+                icon: "👗",
+                class: "11–12",
+                stream: "Fashion",
+                salary: "₹2–18 LPA",
+                desc: "Creates clothing designs and collections.",
+                roadmap: [
+                    "Stage 1: 10+2 Arts; passion for clothing, trends, and styling.",
+                    "Stage 2: Bachelor in Fashion Design or related diploma; build design and portfolio skills.",
+                    "Stage 3: Work with fashion houses, retail brands, or export firms.",
+                    "Stage 4: Launch your own label, become stylist, or creative director."
+                ]
+            },
+            {
+                id: 87,
+                name: "Interior Designer (Arts)",
+                icon: "🛋️",
+                class: "11–12",
+                stream: "Design",
+                salary: "₹2–15 LPA",
+                desc: "Designs spaces and interiors.",
+                roadmap: [
+                    "Stage 1: 10+2 Arts; interest in spaces, decor, and drawing.",
+                    "Stage 2: B.Des/BSc/Diploma in Interior Design.",
+                    "Stage 3: Assist senior designers and work on residential/commercial projects.",
+                    "Stage 4: Become lead designer or run your own interior design studio."
+                ]
+            },
+            {
+                id: 88,
+                name: "Social Worker / NGO Professional",
+                icon: "🤝",
+                class: "10+2",
+                stream: "Social Work",
+                salary: "₹1–10 LPA",
+                desc: "Works for social causes and community programs.",
+                roadmap: [
+                    "Stage 1: 10+2 Arts; strong social sensitivity and desire to work for communities.",
+                    "Stage 2: BA in Social Work, Sociology, or related field; then MSW for advanced roles.",
+                    "Stage 3: Work with NGOs, CSR projects, or government programs as field/ project officer.",
+                    "Stage 4: Become program manager, policy advocate, or start your own NGO."
+                ]
+            },
+            {
+                id: 89,
+                name: "Public Policy / International Relations Professional",
+                icon: "🌐",
+                class: "11–12",
+                stream: "Policy & Governance",
+                salary: "₹2–20 LPA",
+                desc: "Works on policy, diplomacy and international affairs.",
+                roadmap: [
+                    "Stage 1: 10+2 Arts with Political Science/History/Economics.",
+                    "Stage 2: BA in Political Science/IR/Public Policy; later MA or specialised policy program.",
+                    "Stage 3: Join think tanks, NGOs, government advisory bodies, or international organisations.",
+                    "Stage 4: Grow into policy analyst, diplomat (through UPSC/IFS), or senior policy consultant."
+                ]
+            },
+            {
+                id: 90,
+                name: "Psychologist / Counselor (Arts)",
+                icon: "🧠",
+                class: "11–12",
+                stream: "Psychology",
+                salary: "₹2–15 LPA",
+                desc: "Provides counseling and psychological services.",
+                roadmap: [
+                    "Stage 1: 10+2 Arts with Psychology (if available).",
+                    "Stage 2: BA in Psychology → MA/MSc in Clinical/Counselling/Organisational Psychology.",
+                    "Stage 3: Work as counselor in schools, hospitals, organisations, or helplines.",
+                    "Stage 4: Build private practice, become consulting psychologist, or researcher."
+                ]
+            },
+            {
+                id: 91,
+                name: "School Teacher (Humanities Subjects)",
+                icon: "🏫",
+                class: "11–12",
+                stream: "Education",
+                salary: "₹1.5–12 LPA",
+                desc: "Teaches humanities subjects in schools.",
+                roadmap: [
+                    "Stage 1: 10+2 Arts; choose strong subjects like English, History, Political Science, or Economics.",
+                    "Stage 2: BA in chosen subject + B.Ed (and CTET/State TET for govt roles).",
+                    "Stage 3: Join schools as PGT/TGT and gain classroom experience.",
+                    "Stage 4: Become senior teacher, HOD, coordinator, or move into school leadership."
+                ]
+            },
+            {
+                id: 92,
+                name: "College Lecturer (Arts)",
+                icon: "🎓",
+                class: "11–12",
+                stream: "Academia",
+                salary: "₹2–20 LPA",
+                desc: "Teaches at college level and pursues research.",
+                roadmap: [
+                    "Stage 1: 10+2 Arts → BA in chosen subject.",
+                    "Stage 2: MA in that subject plus NET/SET qualification.",
+                    "Stage 3: Join colleges/universities as assistant professor.",
+                    "Stage 4: Grow to professor, HOD, or academic administrator."
+                ]
+            },
+            {
+                id: 93,
+                name: "Historian / Researcher",
+                icon: "📜",
+                class: "11–12",
+                stream: "Research & Humanities",
+                salary: "₹1.5–12 LPA",
+                desc: "Researches historical topics and archives.",
+                roadmap: [
+                    "Stage 1: 10+2 Arts with History; interest in research and reading.",
+                    "Stage 2: BA + MA in History; optional M.Phil/PhD for deeper research.",
+                    "Stage 3: Work in universities, museums, archives, or research projects.",
+                    "Stage 4: Become senior researcher, professor, or heritage consultant."
+                ]
+            },
+            {
+                id: 94,
+                name: "Translator / Interpreter",
+                icon: "🌏",
+                class: "11–12",
+                stream: "Languages",
+                salary: "₹1–8 LPA",
+                desc: "Translates and interprets across languages.",
+                roadmap: [
+                    "Stage 1: 10+2 Arts; good command over English and at least one Indian or foreign language.",
+                    "Stage 2: BA in Foreign Language/English or advanced language certifications (e.g., French, German, Japanese).",
+                    "Stage 3: Start with translation gigs, publishing houses, or corporate language roles.",
+                    "Stage 4: Work as high‑end interpreter, localisation expert, or freelance translator."
+                ]
+            },
+            {
+                id: 95,
+                name: "Event Manager (Arts)",
+                icon: "🎟️",
+                class: "11–12",
+                stream: "Events",
+                salary: "₹1.5–12 LPA",
+                desc: "Plans and manages events for clients and organisations.",
+                roadmap: [
+                    "Stage 1: 10+2 Arts; enjoy planning fests, shows, and logistics.",
+                    "Stage 2: BA/BBA in Event Management or short‑term event management courses.",
+                    "Stage 3: Join event/wedding agencies as coordinator or executive.",
+                    "Stage 4: Become event head or start your own event/wedding company."
+                ]
+            },
+            {
+                id: 96,
+                name: "Advertising / Brand Strategist",
+                icon: "🧩",
+                class: "11–12",
+                stream: "Advertising",
+                salary: "₹2–20 LPA",
+                desc: "Develops advertising strategy and brand plans.",
+                roadmap: [
+                    "Stage 1: 10+2 Arts; strong creativity and interest in brands and consumer behaviour.",
+                    "Stage 2: BA in Advertising/Marketing/Communication; specialise in brand strategy and consumer insights.",
+                    "Stage 3: Work in ad agencies as account planner/brand strategist trainee.",
+                    "Stage 4: Grow into senior strategist, brand head, or marketing director."
+                ]
+            },
+            {
+                id: 97,
+                name: "Scriptwriter / Screenwriter",
+                icon: "✒️",
+                class: "11–12",
+                stream: "Writing & Film",
+                salary: "₹1–12 LPA",
+                desc: "Writes scripts for films, TV and web series.",
+                roadmap: [
+                    "Stage 1: 10+2 Arts; storytelling habit and interest in films/series.",
+                    "Stage 2: Courses in scriptwriting, film studies, or creative writing (alongside BA).",
+                    "Stage 3: Write short films, spec scripts, and assist writers/directors.",
+                    "Stage 4: Become independent screenwriter for films, OTT, or advertising."
+                ]
+            },
+            {
+                id: 98,
+                name: "Fine Artist / Illustrator (BFA)",
+                icon: "🖼️",
+                class: "11–12",
+                stream: "Arts & Illustration",
+                salary: "₹1–12 LPA",
+                desc: "Creates artworks, illustrations and visual pieces.",
+                roadmap: [
+                    "Stage 1: 10+2 Arts; strong drawing and visual imagination.",
+                    "Stage 2: BFA in Painting/Applied Arts or illustration courses.",
+                    "Stage 3: Work with studios, publishers, or as freelance illustrator.",
+                    "Stage 4: Build gallery presence, commissions, or full‑time independent art career."
+                ]
+            },
+            {
+                id: 99,
+                name: "Social Media Influencer / Creator (Arts)",
+                icon: "📸",
+                class: "10+2",
+                stream: "Digital Content",
+                salary: "Varies",
+                desc: "Creates and monetises online content across platforms.",
+                roadmap: [
+                    "Stage 1: 10+2 Arts; choose a niche (education, fashion, comedy, gaming, etc.).",
+                    "Stage 2: Learn content strategy, video editing, and branding alongside college.",
+                    "Stage 3: Consistently create content, collaborate with brands, and grow audience.",
+                    "Stage 4: Diversify into products, courses, or agencies while building a long‑term creator business."
+                ]
+            },
+            {
+                id: 100,
+                name: "Civil Services (Humanities‑Focused)",
+                icon: "🗳️",
+                class: "11–12",
+                stream: "Public Service",
+                salary: "Government Pay",
+                desc: "Service in administrative roles after clearing civil exams.",
+                roadmap: [
+                    "Stage 1: 10+2 Arts; read newspapers, NCERTs, and build base in Polity, History, Economics.",
+                    "Stage 2: BA in humanities subject; start focused UPSC/State PSC preparation.",
+                    "Stage 3: Clear prelims, mains, and interview to enter IAS/IPS/IFS or state services.",
+                    "Stage 4: Grow into senior administrative roles, shaping policy at state/national level."
+                ]
+            }
+        ];
+
+        /* ================= DATA MERGE ================= */
+        function allCareers() {
+            return [...baseCareers, ...extraCareers, ...generatedCareers, ...userCareers];
+        }
+
+        /* ================= NAV ================= */
+        function switchView(v) { view = v; render(); }
+
+        /* ================= COMPARE ================= */
+        function toggleCompare(id) {
+            if (compare.includes(id)) compare = compare.filter(x => x !== id);
+            else if (compare.length < 4) compare.push(id);
+            localStorage.setItem("compare", JSON.stringify(compare));
+            render();
+        }
+
+        /* ================= ADD CAREER (FIXED) ================= */
+        function addCareer() {
+            const newCareer = {
+                id: Date.now(),
+                name: cname.value,
+                icon: "⭐",
+                class: cclass.value,
+                stream: cstream.value,
+                salary: csal.value,
+                desc: cdesc.value,
+                roadmap: croad.value.split("\n")
+            };
+            userCareers.push(newCareer);
+            localStorage.setItem("userCareers", JSON.stringify(userCareers));
+            switchView("explore"); // ✅ now it appears immediately
+        }
+
+        /* ================= RENDER ================= */
+        function render() {
+            const app = document.getElementById("app");
+
+            /* HOME */
+            if (view === "home") {
+                app.innerHTML = `
+<div class="text-center fade">
+<div class="text-6xl glow mb-4">🎯</div>
+<h2 class="text-5xl font-extrabold bg-gradient-to-r from-blue-500 via-red-500 to-blue-500 bg-clip-text text-transparent mb-6">
+Discover Your Career Path
+</h2>
+<button onclick="switchView('explore')" class="bg-blue-500 px-6 py-3 rounded glow">
+Explore Careers
+</button>
+</div>`;
+            }
+
+            /* EXPLORE */
+            if (view === "explore") {
+                app.innerHTML = `
+<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+${allCareers().map((c, i) => `
+<div class="card bg-[#020617] p-4 rounded-xl transition" style="opacity:0; animation: fadeUp .5s ease forwards; animation-delay: ${i * 80}ms;">
+<div class="text-2xl">${c.icon}</div>
+<h3 class="font-bold">${c.name}</h3>
+<p class="text-sm text-gray-400">${c.desc}</p>
+<p class="text-blue-400">${c.salary}</p>
+<button onclick="selectedId=${c.id};switchView('detail')" class="text-xs underline">Roadmap</button>
+<button onclick="toggleCompare(${c.id})"
+class="block mt-2 bg-red-500/20 px-2 py-1 rounded">
+${compare.includes(c.id) ? "✓ Added" : "+ Compare"}
+</button>
+</div>`).join("")}
+</div>`;
+            }
+
+            /* DETAIL */
+            if (view === "detail") {
+                const c = allCareers().find(x => x.id === selectedId);
+                if (!c) { switchView('explore'); return; }
+                app.innerHTML = `
+<button onclick="switchView('explore')" class="text-gray-400 mb-4">← Back</button>
+<h2 class="text-3xl font-bold">${c.name}</h2>
+<div class="border-l-2 border-blue-500 pl-4 mt-4">
+${c.roadmap.map(r => `<div class="mb-2 text-blue-400">• ${r}</div>`).join("")}
+</div>`;
+            }
+
+            /* COMPARE */
+            if (view === "compare") {
+                const list = allCareers().filter(c => compare.includes(c.id));
+                app.innerHTML = list.length ? `
+<table class="w-full border border-red-500 fade">
+<tr>${list.map(c => `<th class="p-2 border">${c.name}</th>`).join("")}</tr>
+<tr>${list.map(c => `<td class="p-2 border">${c.salary}</td>`).join("")}</tr>
+</table>
+`: `<div class="text-gray-500 text-center">No Careers to Compare</div>`;
+            }
+
+            /* ADD */
+            if (view === "add") {
+                app.innerHTML = `
+<div class="max-w-md mx-auto bg-[#020617] p-6 rounded fade">
+<input id="cname" placeholder="Career Name" class="w-full mb-2 p-2 bg-black border">
+<input id="cclass" placeholder="Class" class="w-full mb-2 p-2 bg-black border">
+<input id="cstream" placeholder="Stream" class="w-full mb-2 p-2 bg-black border">
+<input id="csal" placeholder="Salary" class="w-full mb-2 p-2 bg-black border">
+<textarea id="cdesc" placeholder="Description" class="w-full mb-2 p-2 bg-black border"></textarea>
+<textarea id="croad" placeholder="Roadmap (new line)" class="w-full mb-2 p-2 bg-black border"></textarea>
+<button onclick="addCareer()" class="w-full bg-blue-500 py-2 rounded glow">Save</button>
+</div>`;
+            }
+        }
+
+        render();
+    </script>
+</body>
+
+</html>
